@@ -1,0 +1,25 @@
+# Render.com Configuration
+# Free tier: 1 web service + SQLite database
+
+services:
+  - type: web
+    name: ecotracker
+    runtime: node
+    buildCommand: npm install && npx prisma migrate deploy && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:./data/prod.db
+      - key: NEXTAUTH_SECRET
+        generateValue: true
+      - key: NEXTAUTH_URL
+        value: https://ecotracker.onrender.com
+      # Ollama runs locally on same machine
+      - key: OLLAMA_BASE_URL
+        value: http://localhost:11434
+    disk:
+      name: data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1

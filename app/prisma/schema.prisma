@@ -1,0 +1,86 @@
+// This is your Prisma schema file
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String?
+  isPremium     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  invoices      Invoice[]
+  carbonEntries CarbonEntry[]
+}
+
+model Invoice {
+  id          String      @id @default(uuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  fileName    String
+  fileUrl     String
+  fileSize    Int
+  mimeType    String
+  
+  status      InvoiceStatus @default(PENDING)
+  
+  rawText     String?      // Texte OCR brut
+  
+  invoiceType InvoiceType?
+  invoiceDate DateTime?
+  totalAmount Float?       // Montant en €
+  quantity    Float?       // kWh, litres...
+  quantityUnit String?     // kWh, L, etc.
+  
+  carbonKg    Float?       // kg CO2 calculé
+  
+  createdAt   DateTime     @default(now())
+  processedAt DateTime?
+}
+
+model CarbonEntry {
+  id          String      @id @default(uuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  category    Category
+  amountKg    Float       // kg CO2e
+  entryDate   DateTime
+  invoiceId   String?
+  invoice     Invoice?    @relation(fields: [invoiceId], references: [id])
+  
+  createdAt   DateTime    @default(now())
+}
+
+enum InvoiceStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum InvoiceType {
+  ELECTRICITY
+  GAS
+  FUEL
+  TRANSPORT
+  SHOPPING
+  OTHER
+}
+
+enum Category {
+  HOUSING
+  TRANSPORT
+  FOOD
+  GOODS
+  SERVICES
+}
